@@ -53,15 +53,16 @@ type LifecycleRequest struct {
 	Paths     []string `json:"paths"`
 	Ref       string   `json:"ref"`
 	Branch    string   `json:"branch"`
+	Tag       string   `json:"tag"`
 	From      string   `json:"from"`
 	To        string   `json:"to"`
 	Search    string   `json:"search"`
-	Page      int    `json:"page"`
-	PerPage   int    `json:"perPage"`
-	IID       int    `json:"iid"`
-	SHA       string `json:"sha"`
-	Scope     string `json:"scope"`
-	State     string `json:"state"`
+	Page      int      `json:"page"`
+	PerPage   int      `json:"perPage"`
+	IID       int      `json:"iid"`
+	SHA       string   `json:"sha"`
+	Scope     string   `json:"scope"`
+	State     string   `json:"state"`
 
 	// 项目列表筛选
 	Starred            bool   `json:"starred"`
@@ -73,6 +74,7 @@ type LifecycleRequest struct {
 	// 写操作参数
 	DiscussionID        string                `json:"discussionId"`
 	Body                string                `json:"body"`
+	Message             string                `json:"message"`
 	Resolved            bool                  `json:"resolved"`
 	Position            *gitlab.PositionInput `json:"position"`
 	Squash              bool                  `json:"squash"`
@@ -88,7 +90,7 @@ type LifecycleRequest struct {
 	ReviewerIDs         []int                 `json:"reviewerIds"`
 	Labels              []string              `json:"labels"`
 	// MilestoneID 用指针区分「没传」与「传 0 清空里程碑」。
-	MilestoneID *int `json:"milestoneId"`
+	MilestoneID *int   `json:"milestoneId"`
 	EmojiName   string `json:"emojiName"`
 	AwardID     int    `json:"awardId"`
 	// 成员写操作
@@ -337,6 +339,44 @@ func (s *Service) Handle(ctx context.Context, method string, raw json.RawMessage
 			return nil, mapError(err)
 		}
 		return branch, nil
+
+	case "gitlab/tags":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		page, err := client.Tags(ctx, request.ProjectID, request.Search, request.Page, request.PerPage)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return page, nil
+
+	case "gitlab/createTag":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		if guard := s.requireWritable(client); guard != nil {
+			return nil, guard
+		}
+		tag, err := client.CreateTag(ctx, request.ProjectID, request.Tag, request.Ref, request.Message)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return tag, nil
+
+	case "gitlab/deleteTag":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		if guard := s.requireWritable(client); guard != nil {
+			return nil, guard
+		}
+		if err := client.DeleteTag(ctx, request.ProjectID, request.Tag); err != nil {
+			return nil, mapError(err)
+		}
+		return map[string]any{"deleted": true}, nil
 
 	case "gitlab/compare":
 		client, rpcErr := s.session(request.ConnectionID)

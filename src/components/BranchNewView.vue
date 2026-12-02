@@ -63,7 +63,7 @@ onMounted(() => nameInput.value?.focus());
       <span class="grow">{{ error }}</span>
     </div>
 
-    <form class="card gl-branch-new-form" @submit.prevent="submit">
+    <div class="card gl-branch-new-form">
       <div class="card-body gl-new-mr-field">
         <label for="branch-new-name">{{ t("branchNewName") }}</label>
         <input
@@ -92,14 +92,14 @@ onMounted(() => nameInput.value?.focus());
       </div>
 
       <div class="gl-branch-new-actions">
-        <button class="btn primary" type="submit" :disabled="!canSubmit">
+        <button class="btn primary" type="button" :disabled="busy" @click="submit">
           {{ busy ? t("loading") : t("branchNewSubmit") }}
         </button>
         <button class="btn" type="button" :disabled="busy" @click="emit('cancel')">
           {{ t("cancel") }}
         </button>
       </div>
-    </form>
+    </div>
   </section>
 </template>
 

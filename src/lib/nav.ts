@@ -21,6 +21,7 @@ export type ProjectNav =
   | "code"
   | "commits"
   | "branches"
+  | "tags"
   | "issues"
   | "mrs"
   | "ci"
@@ -34,6 +35,8 @@ export type CrumbId =
   | "branches"
   | "branch"
   | "branchNew"
+  | "tags"
+  | "tagNew"
   | "mrs"
   | "mr"
   | "mrNew"
@@ -58,6 +61,8 @@ export type Route =
   | { name: "commit"; project: string; sha: string }
   | { name: "branches"; project: string; scope: BranchScope; search: string }
   | { name: "branchNew"; project: string }
+  | { name: "tags"; project: string; search: string }
+  | { name: "tagNew"; project: string }
   | {
       name: "mrs";
       project: string;
@@ -95,6 +100,10 @@ export function routeKey(route: Route): string {
       return `branches:${route.project}:${route.scope}:${route.search}`;
     case "branchNew":
       return `branchNew:${route.project}`;
+    case "tags":
+      return `tags:${route.project}:${route.search}`;
+    case "tagNew":
+      return `tagNew:${route.project}`;
     case "mrs":
       // 默认排序与 lib/mrFilters 的 DEFAULT_MR_ORDER / DEFAULT_MR_SORT 保持一致，
       // 这样「没传排序」和「显式传默认排序」共享同一条历史记录。
@@ -176,6 +185,18 @@ export function breadcrumbs(route: Route): Crumb[] {
         },
         { id: "branchNew" },
       ];
+    case "tags":
+      return [root, projectCrumb(route.project), { id: "tags" }];
+    case "tagNew":
+      return [
+        root,
+        projectCrumb(route.project),
+        {
+          id: "tags",
+          route: { name: "tags", project: route.project, search: "" },
+        },
+        { id: "tagNew" },
+      ];
     case "mrs":
       return route.project ? [root, projectCrumb(route.project), { id: "mrs" }] : [root, { id: "mrs" }];
     case "mr":
@@ -219,6 +240,8 @@ export function sidebarSection(route: Route): Section {
     case "commit":
     case "branches":
     case "branchNew":
+    case "tags":
+    case "tagNew":
       return "projects";
     case "mrs":
     case "mr":
@@ -247,6 +270,9 @@ export function projectNavItem(route: Route): ProjectNav | null {
     case "branches":
     case "branchNew":
       return "branches";
+    case "tags":
+    case "tagNew":
+      return "tags";
     case "mrs":
     case "mr":
     case "mrNew":

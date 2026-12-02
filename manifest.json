@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.nixing178.gitlab",
   "name": "GitLab Console",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "publisher": "nixing178",
   "homepage": "https://github.com/nixing178/dbx-plugin-gitlab",
   "source": "https://github.com/nixing178/dbx-plugin-gitlab",
@@ -134,7 +134,7 @@
           "label": "Read-only mode",
           "type": "boolean",
           "binding": "config",
-          "default": true
+          "default": false
         },
         {
           "key": "insecure_skip_verify",
@@ -224,7 +224,10 @@
         "gitlab_list_todos": { "toolset": "issues", "access": "read" },
         "gitlab_create_issue": { "toolset": "issues", "access": "write" },
         "gitlab_comment_issue": { "toolset": "issues", "access": "write" },
-        "gitlab_mark_todo_done": { "toolset": "issues", "access": "write" }
+        "gitlab_mark_todo_done": { "toolset": "issues", "access": "write" },
+        "gitlab_list_tags": { "toolset": "projects", "access": "read" },
+        "gitlab_create_tag": { "toolset": "projects", "access": "write" },
+        "gitlab_delete_tag": { "toolset": "projects", "access": "write" }
       }
     }
   ],

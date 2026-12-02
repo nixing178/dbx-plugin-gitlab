@@ -16,6 +16,8 @@ import MrNewView from "./components/MrNewView.vue";
 import PipelineView from "./components/PipelineView.vue";
 import ProjectList from "./components/ProjectList.vue";
 import ProjectView from "./components/ProjectView.vue";
+import TagList from "./components/TagList.vue";
+import TagNewView from "./components/TagNewView.vue";
 import { syncLocale, t } from "./i18n";
 import type {
   BranchScope,
@@ -81,6 +83,7 @@ const branchScope = computed<BranchScope>(() =>
   route.value.name === "branches" ? route.value.scope : "overview",
 );
 const branchSearch = computed(() => (route.value.name === "branches" ? route.value.search : ""));
+const tagSearch = computed(() => (route.value.name === "tags" ? route.value.search : ""));
 /** 项目代码页锁定的分支；空表示用默认分支。 */
 const projectRef = computed(() => (route.value.name === "project" ? route.value.ref ?? "" : ""));
 const pipelineId = computed(() => (route.value.name === "pipeline" ? route.value.pipelineId : null));
@@ -240,6 +243,41 @@ function openBranchRef(name: string): void {
   if (!path || !name) return;
   error.value = "";
   go({ name: "project", project: path, view: "overview", ref: name });
+}
+
+/** 新建标签只能从标签列表进入，取消后回到列表。 */
+function openCreateTag(): void {
+  const path = currentProjectPath.value;
+  if (!path) return;
+  error.value = "";
+  go({ name: "tagNew", project: path });
+}
+
+function backToTagList(): void {
+  const path = currentProjectPath.value;
+  if (!path) return;
+  go({ name: "tags", project: path, search: "" });
+}
+
+/** 创建成功后回列表并按新标签名筛选，保证一眼能看到。 */
+function onTagCreated(name: string): void {
+  const path = currentProjectPath.value;
+  if (!path) return;
+  go({ name: "tags", project: path, search: name });
+}
+
+/** 点标签名：打开锁定该 ref 的项目代码页，返回时回到标签列表。 */
+function openTag(name: string): void {
+  const path = currentProjectPath.value;
+  if (!path || !name) return;
+  error.value = "";
+  go({ name: "project", project: path, view: "overview", ref: name });
+}
+
+/** 标签页搜索条件进路由，返回列表时条件不丢。 */
+function setTagFilter(patch: Partial<{ search: string }>): void {
+  if (route.value.name !== "tags") return;
+  replace({ ...route.value, ...patch });
 }
 
 /** 项目页切换分支只改当前页参数，前进/后退仍能复现。 */
@@ -431,6 +469,24 @@ onMounted(async () => {
             @open-commit="openCommit"
             @new-branch="openCreateBranch"
             @open-branch="openBranchRef"
+          />
+
+          <TagNewView
+            v-else-if="route.name === 'tagNew' && activeProject"
+            :project="activeProject"
+            :read-only="readOnly"
+            @created="onTagCreated"
+            @cancel="backToTagList"
+          />
+
+          <TagList
+            v-else-if="route.name === 'tags' && activeProject"
+            :project="activeProject"
+            :search="tagSearch"
+            :read-only="readOnly"
+            @update:search="(value) => setTagFilter({ search: value })"
+            @new-tag="openCreateTag"
+            @open-tag="openTag"
           />
 
           <CommitView

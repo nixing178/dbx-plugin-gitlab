@@ -48,7 +48,7 @@ describe("splitProjectNav", () => {
   it("keeps the pin order and leaves the rest in canonical order", () => {
     expect(splitProjectNav(["ci", "issues"])).toEqual({
       pinned: ["ci", "issues"],
-      rest: ["code", "commits", "branches", "mrs", "members"],
+      rest: ["code", "commits", "branches", "tags", "mrs", "members"],
     });
   });
 
@@ -59,7 +59,7 @@ describe("splitProjectNav", () => {
   it("drops unknown pins and never duplicates an item", () => {
     const { pinned, rest } = splitProjectNav(["nope", "code", "code"] as ProjectNav[]);
     expect(pinned).toEqual(["code"]);
-    expect(rest).toEqual(["commits", "branches", "issues", "mrs", "ci", "members"]);
+    expect(rest).toEqual(["commits", "branches", "tags", "issues", "mrs", "ci", "members"]);
   });
 
   it("leaves rest empty when everything is pinned", () => {

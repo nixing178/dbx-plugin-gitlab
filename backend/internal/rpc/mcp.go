@@ -54,6 +54,8 @@ var writeTools = map[string]bool{
 	"gitlab_create_issue":       true,
 	"gitlab_comment_issue":      true,
 	"gitlab_mark_todo_done":     true,
+	"gitlab_create_tag":         true,
+	"gitlab_delete_tag":         true,
 }
 
 func (s *Service) handleMCPTools(raw json.RawMessage) (any, *Error) {
@@ -307,6 +309,17 @@ func mcpTools(readOnly bool) []MCPTool {
 			"projectId", "search",
 		),
 		newTool(
+			"gitlab_list_tags",
+			"List a project's repository tags, newest first.",
+			map[string]any{
+				"projectId": projectID,
+				"search":    map[string]any{"type": "string", "description": "Filter by tag name"},
+				"page":      page,
+				"perPage":   perPage,
+			},
+			"projectId",
+		),
+		newTool(
 			"gitlab_get_test_report",
 			"Get the test report of a pipeline with failed test cases.",
 			map[string]any{
@@ -507,9 +520,28 @@ func mcpWriteTools(projectID map[string]any) []MCPTool {
 			},
 			"todoId",
 		),
+		newTool(
+			"gitlab_create_tag",
+			"Create a GitLab repository tag from a branch, tag or commit SHA.",
+			map[string]any{
+				"projectId": projectID,
+				"tag":       map[string]any{"type": "string", "description": "New tag name, e.g. 4.6.4.0-RELEASE"},
+				"ref":       map[string]any{"type": "string", "description": "Branch, tag or commit SHA the tag points to"},
+				"message":   map[string]any{"type": "string", "description": "Optional annotation message"},
+			},
+			"projectId", "tag", "ref",
+		),
+		newTool(
+			"gitlab_delete_tag",
+			"Delete a repository tag. Protected tags require maintainer permission.",
+			map[string]any{
+				"projectId": projectID,
+				"tag":       map[string]any{"type": "string", "description": "Tag name to delete"},
+			},
+			"projectId", "tag",
+		),
 	}
 }
-
 func newTool(name, description string, properties map[string]any, required ...string) MCPTool {
 	schema := map[string]any{
 		"type":       "object",
@@ -963,6 +995,29 @@ func callTool(
 		}
 		return mcpJSON(todo)
 
+	case "gitlab_create_tag":
+		tag, err := client.CreateTag(
+			ctx,
+			argString(arguments, "projectId"),
+			argString(arguments, "tag"),
+			argString(arguments, "ref"),
+			argString(arguments, "message"),
+		)
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(tag)
+
+	case "gitlab_delete_tag":
+		if err := client.DeleteTag(
+			ctx,
+			argString(arguments, "projectId"),
+			argString(arguments, "tag"),
+		); err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(map[string]any{"deleted": true})
+
 	case "gitlab_list_members":
 		page, err := client.ProjectMembers(
 			ctx,
@@ -983,6 +1038,19 @@ func callTool(
 			argString(arguments, "search"),
 			argInt(arguments, "page", 1),
 			argInt(arguments, "perPage", 20),
+		)
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(page)
+
+	case "gitlab_list_tags":
+		page, err := client.Tags(
+			ctx,
+			argString(arguments, "projectId"),
+			argString(arguments, "search"),
+			argInt(arguments, "page", 1),
+			argInt(arguments, "perPage", 50),
 		)
 		if err != nil {
 			return mcpErrorFrom(err)
