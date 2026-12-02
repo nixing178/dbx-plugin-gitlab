@@ -127,6 +127,25 @@ export interface BranchPage {
   has_more: boolean;
 }
 
+export interface TagCommit {
+  id: string;
+  short_id: string;
+  committed_date: string;
+}
+
+export interface Tag {
+  name: string;
+  message?: string;
+  target?: string;
+  commit?: TagCommit | null;
+}
+
+export interface TagPage {
+  items: Tag[];
+  page: number;
+  has_more: boolean;
+}
+
 /** 目录条目的「最后提交」。commit 为空表示该路径查询失败或无权限。 */
 export interface PathCommit {
   path: string;

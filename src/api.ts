@@ -39,6 +39,8 @@ import type {
   RepoOverview,
   SearchPage,
   StarResult,
+  Tag,
+  TagPage,
   TestReport,
   Todo,
   TodoPage,
@@ -167,6 +169,18 @@ export const gitlabApi = {
 
   createBranch(projectId: string, branch: string, ref: string): Promise<Branch> {
     return invoke<Branch>("gitlab/createBranch", { projectId, branch, ref }, 30_000);
+  },
+
+  tags(projectId: string, search = "", page = 1, perPage = 100): Promise<TagPage> {
+    return invoke<TagPage>("gitlab/tags", { projectId, search, page, perPage });
+  },
+
+  createTag(projectId: string, tag: string, ref: string, message = ""): Promise<Tag> {
+    return invoke<Tag>("gitlab/createTag", { projectId, tag, ref, message }, 30_000);
+  },
+
+  deleteTag(projectId: string, tag: string): Promise<{ deleted: boolean }> {
+    return invoke<{ deleted: boolean }>("gitlab/deleteTag", { projectId, tag }, 30_000);
   },
 
   compare(projectId: string, from: string, to: string): Promise<CompareResult> {

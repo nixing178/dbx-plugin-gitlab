@@ -14,6 +14,8 @@ const LABELS: Record<CrumbId, MessageKey> = {
   branches: "branches",
   branch: "branches",
   branchNew: "branchNew",
+  tags: "tags",
+  tagNew: "tagNew",
   mrs: "mergeRequests",
   mr: "mergeRequests",
   mrNew: "mrNewCrumb",

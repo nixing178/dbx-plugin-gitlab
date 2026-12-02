@@ -5,6 +5,7 @@ export const PROJECT_NAV_ORDER: ProjectNav[] = [
   "code",
   "commits",
   "branches",
+  "tags",
   "issues",
   "mrs",
   "ci",

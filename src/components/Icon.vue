@@ -46,6 +46,7 @@ const ICONS: Record<string, string[]> = {
   refresh: ["M20 12a8 8 0 1 1-2.5-5.8", "M20 4v5h-5"],
   more: ["M12 6h.01", "M12 12h.01", "M12 18h.01"],
   copy: ["M9 9h11v11H9z", "M5 15V5h10"],
+  trash: ["M4 7h16", "M9 7V4h6v3", "M6 7l1 14h10l1-14", "M10 11v6", "M14 11v6"],
 };
 
 const props = withDefaults(defineProps<{ name: string; size?: number }>(), { size: 16 });
