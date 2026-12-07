@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   release:
-    uses: t8y2/dbx/.github/workflows/plugin-release-reusable.yml@plugin-cli-v0.1.10
+    uses: t8y2/dbx/.github/workflows/plugin-release-reusable.yml@plugin-cli-v0.1.11
     with:
       release-tag: ${{ github.event.release.tag_name }}
       # ui/ 与 dist/ 不进 Git，CI 必须从源码构建 UI 再打包。
