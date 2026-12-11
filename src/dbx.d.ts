@@ -32,6 +32,17 @@ declare global {
     ): Promise<T>;
     onEvent?(fn: (event: { method: string; params: unknown }) => void): () => void;
     copy?(text: string): Promise<void> | void;
+    openUrl?(url: string): Promise<{ opened: boolean }>;
+    fileTransfer?: {
+      beginSave?(options: {
+        name: string;
+        contentType?: string;
+        size?: number;
+      }): Promise<{ handleId: string; chunkBytes?: number } | null>;
+      write?(handleId: string, offset: number, data: string | Uint8Array): Promise<unknown>;
+      finish?(handleId: string): Promise<void>;
+      cancel?(handleId: string): Promise<void>;
+    };
   }
 
   interface Window {
