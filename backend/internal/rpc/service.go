@@ -104,6 +104,16 @@ type LifecycleRequest struct {
 	Offset     int64                     `json:"offset"`
 	Variables  []gitlab.PipelineVariable `json:"variables"`
 
+	// 标签参数
+	TagName    string `json:"tagName"`
+	TagMessage string `json:"tagMessage"`
+
+	// 包仓库参数
+	PackageID     int    `json:"packageId"`
+	PackageFileID int    `json:"packageFileId"`
+	PackageType   string `json:"packageType"`
+	PackageName   string `json:"packageName"`
+
 	// Issue / Todo 参数
 	TodoID  int    `json:"todoId"`
 	DueDate string `json:"dueDate"`
@@ -323,6 +333,193 @@ func (s *Service) Handle(ctx context.Context, method string, raw json.RawMessage
 			return nil, mapError(err)
 		}
 		return page, nil
+
+	case "gitlab/tags":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		page, err := client.Tags(ctx, request.ProjectID, gitlab.TagOptions{
+			Search:  request.Search,
+			OrderBy: request.OrderBy,
+			Sort:    request.Sort,
+			Page:    request.Page,
+			PerPage: request.PerPage,
+		})
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return page, nil
+
+	case "gitlab/createTag":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		if guard := s.requireWritable(client); guard != nil {
+			return nil, guard
+		}
+		tag, err := client.CreateTag(ctx, request.ProjectID, gitlab.CreateTagInput{
+			Name:    request.TagName,
+			Ref:     request.Ref,
+			Message: request.TagMessage,
+		})
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return tag, nil
+
+	case "gitlab/deleteTag":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		if guard := s.requireWritable(client); guard != nil {
+			return nil, guard
+		}
+		if err := client.DeleteTag(ctx, request.ProjectID, request.TagName); err != nil {
+			return nil, mapError(err)
+		}
+		return map[string]any{"success": true}, nil
+
+	case "gitlab/tagArchive":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		archive, err := client.TagArchive(ctx, request.ProjectID, request.TagName)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return archive, nil
+
+	case "gitlab/createRelease":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		if guard := s.requireWritable(client); guard != nil {
+			return nil, guard
+		}
+		release, err := client.CreateRelease(ctx, request.ProjectID, gitlab.CreateReleaseInput{
+			TagName:     request.TagName,
+			Title:       request.Title,
+			Description: request.Description,
+		})
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return release, nil
+
+	case "gitlab/releases":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		page, err := client.Releases(ctx, request.ProjectID, gitlab.ReleaseOptions{
+			Search:  request.Search,
+			OrderBy: request.OrderBy,
+			Sort:    request.Sort,
+			Page:    request.Page,
+			PerPage: request.PerPage,
+		})
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return page, nil
+
+	case "gitlab/updateRelease":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		if guard := s.requireWritable(client); guard != nil {
+			return nil, guard
+		}
+		input := gitlab.UpdateReleaseInput{}
+		if request.Title != "" {
+			title := request.Title
+			input.Name = &title
+		}
+		if request.Description != "" {
+			description := request.Description
+			input.Description = &description
+		}
+		release, err := client.UpdateRelease(ctx, request.ProjectID, request.TagName, input)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return release, nil
+
+	case "gitlab/deleteRelease":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		if guard := s.requireWritable(client); guard != nil {
+			return nil, guard
+		}
+		if err := client.DeleteRelease(ctx, request.ProjectID, request.TagName); err != nil {
+			return nil, mapError(err)
+		}
+		return map[string]any{"success": true}, nil
+
+	case "gitlab/packages":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		page, err := client.Packages(ctx, request.ProjectID, gitlab.PackageOptions{
+			PackageType: request.PackageType,
+			PackageName: request.PackageName,
+			Search:      request.Search,
+			Page:        request.Page,
+			PerPage:     request.PerPage,
+		})
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return page, nil
+
+	case "gitlab/packageFiles":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		items, err := client.PackageFiles(ctx, request.ProjectID, request.PackageID)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return map[string]any{"items": items}, nil
+
+	case "gitlab/packageFileDownload":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		file, err := client.PackageFileDownload(
+			ctx,
+			request.ProjectID,
+			request.PackageID,
+			request.PackageFileID,
+		)
+		if err != nil {
+			return nil, mapError(err)
+		}
+		return file, nil
+
+	case "gitlab/deletePackage":
+		client, rpcErr := s.session(request.ConnectionID)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+		if guard := s.requireWritable(client); guard != nil {
+			return nil, guard
+		}
+		if err := client.DeletePackage(ctx, request.ProjectID, request.PackageID); err != nil {
+			return nil, mapError(err)
+		}
+		return map[string]any{"success": true}, nil
 
 	case "gitlab/createBranch":
 		client, rpcErr := s.session(request.ConnectionID)

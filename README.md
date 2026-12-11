@@ -23,7 +23,7 @@
 | UI | 合并请求列表对齐 GitLab（状态页签带计数 / 筛选与排序 / 空状态插画 / 列表行） | ✅ 已完成 |
 | UI | 新建合并请求整页化（分支比较 / 首提交预填标题描述 / 提交与变更 / 指派人·审核者·里程碑·标记 / Markdown 描述） | ✅ 已完成 |
 | UI | 提交入口全覆盖（文件表最后提交、流水线列表与详情 sha、MR 流水线 tab、新建 MR 分支卡片与提交行） | ✅ 已完成 |
-| MCP | 外部 MCP 开放：35 个工具按 4 个工具集分级声明（read / write / full） | ✅ 已完成 |
+| MCP | 外部 MCP 开放：45 个工具按 6 个工具集分级声明（read / write / full） | ✅ 已完成 |
 | 后续 | 分支保护、制品树浏览、OAuth 2.0 | 待排期 |
 
 ### M1 已支持
@@ -85,15 +85,24 @@ M1 全部为只读操作；Pipelines 与 Issues 页签在后续里程碑提供�
 - **代码搜索**：在默认分支内搜索，结果显示文件路径、行号与匹配片段
 - **MCP 工具**：`gitlab_list_members`、`gitlab_search_code`、`gitlab_get_test_report`
 
-> 分支保护、制品目录树浏览暂未实现，需要的场景请走 GitLab 网页。
+### M6 已支持（标签 / 发布 / 软件包）
+
+- **标签**：列表（按更新日期 / 名称 / 版本排序）、名称筛选、新建（附注 / 轻量）、删除、下载源码包、复制链接
+- **发布**：列表（按发布日期 / 创建日期排序）、标题与说明筛选、创建 / 编辑 / 删除，标签本身保留
+- **软件包**：包仓库列表（npm / Maven / NuGet / PyPI 等 11 种类型筛选）、包内文件清单与下载、复制 npm 安装命令与 `.npmrc` 片段、删除包版本
+- **MCP 工具**：`gitlab_list_tags`、`gitlab_create_tag`、`gitlab_delete_tag`、`gitlab_list_releases`、`gitlab_create_release`、`gitlab_update_release`、`gitlab_delete_release`、`gitlab_list_packages`、`gitlab_get_package_files`、`gitlab_delete_package`
+
+> 包上传（npm publish / Maven deploy 等）需要各生态专用协议，暂未实现；分支保护、制品目录树浏览同样待排期。
 
 ## 外部 MCP
 
-manifest 声明 `external_tools: true`，并把 35 个工具按工具集与访问级别显式登记（DBX 外部 MCP 是严格契约：未登记的工具不会对外暴露）。外部 MCP 客户端经由 `dbx-mcp` 调用，与内置 AI 共用同一套工具实现。
+manifest 声明 `external_tools: true`，并把 45 个工具按工具集与访问级别显式登记（DBX 外部 MCP 是严格契约：未登记的工具不会对外暴露）。外部 MCP 客户端经由 `dbx-mcp` 调用，与内置 AI 共用同一套工具实现。
 
 | 工具集 | 工具数 | 级别 |
 |---|---|---|
 | Projects and code | 7 | read |
+| Tags and releases | 7 | read / write |
+| Package registry | 3 | read / write |
 | Merge requests | 12 | read / write / full（`gitlab_merge_mr`） |
 | Pipelines and jobs | 10 | read / write |
 | Issues and todos | 6 | read / write |
@@ -109,7 +118,7 @@ manifest 声明 `external_tools: true`，并把 35 个工具按工具集与访�
 
 - 授权上限之外的写工具保持隐藏；只读连接下写工具同样不可见。
 - 插件升级后新增的非只读工具、或级别升高的工具需要重新确认一次，不会静默扩大权限。
-- 单工具可在同一页面逐个关闭；工具总数 35（≤ 40），默认按 `flat` 直接列出。
+- 单工具可在同一页面逐个关闭；工具总数 45（≤ 64），默认按 `flat` 直接列出。
 
 ## 安装
 

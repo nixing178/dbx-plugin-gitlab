@@ -21,6 +21,9 @@ export type ProjectNav =
   | "code"
   | "commits"
   | "branches"
+  | "tags"
+  | "releases"
+  | "packages"
   | "issues"
   | "mrs"
   | "ci"
@@ -34,6 +37,9 @@ export type CrumbId =
   | "branches"
   | "branch"
   | "branchNew"
+  | "tags"
+  | "releases"
+  | "packages"
   | "mrs"
   | "mr"
   | "mrNew"
@@ -58,6 +64,9 @@ export type Route =
   | { name: "commit"; project: string; sha: string }
   | { name: "branches"; project: string; scope: BranchScope; search: string }
   | { name: "branchNew"; project: string }
+  | { name: "tags"; project: string; search: string; orderBy?: string; sort?: string }
+  | { name: "releases"; project: string; search: string; orderBy?: string; sort?: string }
+  | { name: "packages"; project: string; search: string; packageType: string }
   | {
       name: "mrs";
       project: string;
@@ -95,6 +104,12 @@ export function routeKey(route: Route): string {
       return `branches:${route.project}:${route.scope}:${route.search}`;
     case "branchNew":
       return `branchNew:${route.project}`;
+    case "tags":
+      return `tags:${route.project}:${route.search}:${route.orderBy ?? "updated"}:${route.sort ?? "desc"}`;
+    case "releases":
+      return `releases:${route.project}:${route.search}:${route.orderBy ?? "released_at"}:${route.sort ?? "desc"}`;
+    case "packages":
+      return `packages:${route.project}:${route.search}:${route.packageType}`;
     case "mrs":
       // 默认排序与 lib/mrFilters 的 DEFAULT_MR_ORDER / DEFAULT_MR_SORT 保持一致，
       // 这样「没传排序」和「显式传默认排序」共享同一条历史记录。
@@ -166,6 +181,12 @@ export function breadcrumbs(route: Route): Crumb[] {
       ];
     case "branches":
       return [root, projectCrumb(route.project), { id: "branches" }];
+    case "tags":
+      return [root, projectCrumb(route.project), { id: "tags" }];
+    case "releases":
+      return [root, projectCrumb(route.project), { id: "releases" }];
+    case "packages":
+      return [root, projectCrumb(route.project), { id: "packages" }];
     case "branchNew":
       return [
         root,
@@ -219,6 +240,9 @@ export function sidebarSection(route: Route): Section {
     case "commit":
     case "branches":
     case "branchNew":
+    case "tags":
+    case "releases":
+    case "packages":
       return "projects";
     case "mrs":
     case "mr":
@@ -247,6 +271,12 @@ export function projectNavItem(route: Route): ProjectNav | null {
     case "branches":
     case "branchNew":
       return "branches";
+    case "tags":
+      return "tags";
+    case "releases":
+      return "releases";
+    case "packages":
+      return "packages";
     case "mrs":
     case "mr":
     case "mrNew":

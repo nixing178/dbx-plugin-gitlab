@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -432,8 +433,13 @@ func parseContentDispositionFilename(value string) string {
 		if !strings.HasPrefix(trimmed, "filename=") {
 			continue
 		}
-		name := strings.TrimPrefix(trimmed, "filename=")
-		return strings.Trim(name, `"`)
+		name := strings.Trim(strings.TrimPrefix(trimmed, "filename="), `"`)
+		// GitLab 的包文件会把 scope 里的 @ 和 / 做百分号编码，
+		// 直接落盘会得到 %40jinyi%2Fxxx.tgz 这种文件名。
+		if decoded, err := url.PathUnescape(name); err == nil {
+			return decoded
+		}
+		return name
 	}
 	return ""
 }

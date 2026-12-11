@@ -16,6 +16,9 @@ import MrNewView from "./components/MrNewView.vue";
 import PipelineView from "./components/PipelineView.vue";
 import ProjectList from "./components/ProjectList.vue";
 import ProjectView from "./components/ProjectView.vue";
+import PackageList from "./components/PackageList.vue";
+import ReleaseList from "./components/ReleaseList.vue";
+import TagList from "./components/TagList.vue";
 import { syncLocale, t } from "./i18n";
 import type {
   BranchScope,
@@ -81,6 +84,20 @@ const branchScope = computed<BranchScope>(() =>
   route.value.name === "branches" ? route.value.scope : "overview",
 );
 const branchSearch = computed(() => (route.value.name === "branches" ? route.value.search : ""));
+const tagSearch = computed(() => (route.value.name === "tags" ? route.value.search : ""));
+const tagOrderBy = computed(() => (route.value.name === "tags" ? route.value.orderBy ?? "" : ""));
+const tagSort = computed(() => (route.value.name === "tags" ? route.value.sort ?? "" : ""));
+const releaseSearch = computed(() => (route.value.name === "releases" ? route.value.search : ""));
+const releaseOrderBy = computed(() =>
+  route.value.name === "releases" ? route.value.orderBy ?? "" : "",
+);
+const releaseSortDir = computed(() =>
+  route.value.name === "releases" ? route.value.sort ?? "" : "",
+);
+const packageSearch = computed(() => (route.value.name === "packages" ? route.value.search : ""));
+const packageType = computed(() =>
+  route.value.name === "packages" ? route.value.packageType : "",
+);
 /** 项目代码页锁定的分支；空表示用默认分支。 */
 const projectRef = computed(() => (route.value.name === "project" ? route.value.ref ?? "" : ""));
 const pipelineId = computed(() => (route.value.name === "pipeline" ? route.value.pipelineId : null));
@@ -264,6 +281,24 @@ function setBranchFilter(patch: Partial<{ scope: BranchScope; search: string }>)
   replace({ ...route.value, ...patch });
 }
 
+/** 标签页的筛选与排序同样进路由。 */
+function setTagFilter(patch: Partial<{ search: string; orderBy: string; sort: string }>): void {
+  if (route.value.name !== "tags") return;
+  replace({ ...route.value, ...patch });
+}
+
+/** 发布页的筛选与排序同样进路由。 */
+function setReleaseFilter(patch: Partial<{ search: string; orderBy: string; sort: string }>): void {
+  if (route.value.name !== "releases") return;
+  replace({ ...route.value, ...patch });
+}
+
+/** 包仓库页的筛选与类型同样进路由。 */
+function setPackageFilter(patch: Partial<{ search: string; packageType: string }>): void {
+  if (route.value.name !== "packages") return;
+  replace({ ...route.value, ...patch });
+}
+
 function onPipelineNavigate(id: number | null): void {
   if (route.value.name !== "pipeline" && route.value.name !== "pipelines") return;
   const path = route.value.project;
@@ -431,6 +466,42 @@ onMounted(async () => {
             @open-commit="openCommit"
             @new-branch="openCreateBranch"
             @open-branch="openBranchRef"
+          />
+
+          <TagList
+            v-else-if="route.name === 'tags' && activeProject"
+            :project="activeProject"
+            :search="tagSearch"
+            :order-by="tagOrderBy"
+            :sort="tagSort"
+            :read-only="readOnly"
+            @update:search="(value) => setTagFilter({ search: value })"
+            @update:order-by="(value) => setTagFilter({ orderBy: value })"
+            @update:sort="(value) => setTagFilter({ sort: value })"
+            @open-commit="openCommit"
+          />
+
+          <ReleaseList
+            v-else-if="route.name === 'releases' && activeProject"
+            :project="activeProject"
+            :search="releaseSearch"
+            :order-by="releaseOrderBy"
+            :sort="releaseSortDir"
+            :read-only="readOnly"
+            @update:search="(value) => setReleaseFilter({ search: value })"
+            @update:order-by="(value) => setReleaseFilter({ orderBy: value })"
+            @update:sort="(value) => setReleaseFilter({ sort: value })"
+            @open-commit="openCommit"
+          />
+
+          <PackageList
+            v-else-if="route.name === 'packages' && activeProject"
+            :project="activeProject"
+            :search="packageSearch"
+            :package-type="packageType"
+            :read-only="readOnly"
+            @update:search="(value) => setPackageFilter({ search: value })"
+            @update:package-type="(value) => setPackageFilter({ packageType: value })"
           />
 
           <CommitView

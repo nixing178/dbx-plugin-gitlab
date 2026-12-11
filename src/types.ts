@@ -127,6 +127,83 @@ export interface BranchPage {
   has_more: boolean;
 }
 
+/** 仓库标签；message 是附注标签说明，轻量标签为空。 */
+export interface Tag {
+  name: string;
+  message: string;
+  protected: boolean;
+  target: string;
+  commit: Commit | null;
+  release: TagRelease | null;
+}
+
+/** 标签关联的发布；未创建发布时为 null。 */
+export interface TagRelease {
+  tag_name: string;
+  name: string;
+  description: string;
+  created_at?: string;
+  released_at?: string;
+  upcoming_release?: boolean;
+  commit?: Commit | null;
+  author?: GitLabUser | null;
+}
+
+export interface ReleasePage {
+  items: TagRelease[];
+  page: number;
+  has_more: boolean;
+  total: number;
+}
+
+/** 包标签（npm 的 dist-tag 等）。 */
+export interface PackageTag {
+  id: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** 包仓库里的一个包版本。 */
+export interface Package {
+  id: number;
+  name: string;
+  version: string;
+  package_type: string;
+  status: string;
+  _links: { web_path: string; delete_api_path: string };
+  created_at: string;
+  last_downloaded_at: string | null;
+  creator_id: number;
+  tags: PackageTag[];
+}
+
+/** 包内的一个文件。 */
+export interface PackageFile {
+  id: number;
+  package_id: number;
+  created_at: string;
+  file_name: string;
+  size: number;
+  file_md5: string | null;
+  file_sha1: string | null;
+  file_sha256: string | null;
+}
+
+export interface PackagePage {
+  items: Package[];
+  page: number;
+  has_more: boolean;
+  total: number;
+}
+
+export interface TagPage {
+  items: Tag[];
+  page: number;
+  has_more: boolean;
+  total: number;
+}
+
 /** 目录条目的「最后提交」。commit 为空表示该路径查询失败或无权限。 */
 export interface PathCommit {
   path: string;

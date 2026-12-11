@@ -54,6 +54,12 @@ var writeTools = map[string]bool{
 	"gitlab_create_issue":       true,
 	"gitlab_comment_issue":      true,
 	"gitlab_mark_todo_done":     true,
+	"gitlab_create_tag":         true,
+	"gitlab_delete_tag":         true,
+	"gitlab_create_release":     true,
+	"gitlab_update_release":     true,
+	"gitlab_delete_release":     true,
+	"gitlab_delete_package":     true,
 }
 
 func (s *Service) handleMCPTools(raw json.RawMessage) (any, *Error) {
@@ -315,6 +321,63 @@ func mcpTools(readOnly bool) []MCPTool {
 			},
 			"projectId", "pipelineId",
 		),
+		newTool(
+			"gitlab_list_tags",
+			"List repository tags, newest first.",
+			map[string]any{
+				"projectId": projectID,
+				"search":    map[string]any{"type": "string", "description": "Filter by tag name"},
+				"orderBy": map[string]any{
+					"type":        "string",
+					"description": "updated, name or version (default updated)",
+				},
+				"sort":    map[string]any{"type": "string", "description": "asc or desc (default desc)"},
+				"page":    page,
+				"perPage": perPage,
+			},
+			"projectId",
+		),
+		newTool(
+			"gitlab_list_releases",
+			"List project releases, newest first.",
+			map[string]any{
+				"projectId": projectID,
+				"search":    map[string]any{"type": "string", "description": "Filter by tag or release title"},
+				"orderBy": map[string]any{
+					"type":        "string",
+					"description": "released_at or created_at (default released_at)",
+				},
+				"sort":    map[string]any{"type": "string", "description": "asc or desc (default desc)"},
+				"page":    page,
+				"perPage": perPage,
+			},
+			"projectId",
+		),
+		newTool(
+			"gitlab_list_packages",
+			"List packages in the project package registry.",
+			map[string]any{
+				"projectId": projectID,
+				"packageType": map[string]any{
+					"type":        "string",
+					"description": "npm, maven, nuget, pypi, composer, conan, generic, golang, helm, rpm or debian",
+				},
+				"packageName": map[string]any{"type": "string", "description": "Exact package name"},
+				"search":      map[string]any{"type": "string", "description": "Filter by package name"},
+				"page":        page,
+				"perPage":     perPage,
+			},
+			"projectId",
+		),
+		newTool(
+			"gitlab_get_package_files",
+			"List the files of one package version.",
+			map[string]any{
+				"projectId": projectID,
+				"packageId": map[string]any{"type": "integer", "description": "Package id"},
+			},
+			"projectId", "packageId",
+		),
 	}
 
 	if readOnly {
@@ -506,6 +569,69 @@ func mcpWriteTools(projectID map[string]any) []MCPTool {
 				"todoId": map[string]any{"type": "integer", "description": "Todo id"},
 			},
 			"todoId",
+		),
+		newTool(
+			"gitlab_create_tag",
+			"Create a repository tag from a branch, tag or commit SHA.",
+			map[string]any{
+				"projectId": projectID,
+				"tagName":   map[string]any{"type": "string", "description": "New tag name"},
+				"ref":       map[string]any{"type": "string", "description": "Branch, tag or commit SHA"},
+				"message": map[string]any{
+					"type":        "string",
+					"description": "Annotation message; omit for a lightweight tag",
+				},
+			},
+			"projectId", "tagName", "ref",
+		),
+		newTool(
+			"gitlab_delete_tag",
+			"Delete a repository tag.",
+			map[string]any{
+				"projectId": projectID,
+				"tagName":   map[string]any{"type": "string", "description": "Tag name"},
+			},
+			"projectId", "tagName",
+		),
+		newTool(
+			"gitlab_create_release",
+			"Create a release for an existing tag.",
+			map[string]any{
+				"projectId":   projectID,
+				"tagName":     map[string]any{"type": "string", "description": "Existing tag name"},
+				"title":       map[string]any{"type": "string", "description": "Release title"},
+				"description": map[string]any{"type": "string", "description": "Release notes in Markdown"},
+			},
+			"projectId", "tagName",
+		),
+		newTool(
+			"gitlab_update_release",
+			"Update the title or notes of an existing release.",
+			map[string]any{
+				"projectId":   projectID,
+				"tagName":     map[string]any{"type": "string", "description": "Tag name of the release"},
+				"title":       map[string]any{"type": "string", "description": "New release title"},
+				"description": map[string]any{"type": "string", "description": "New release notes in Markdown"},
+			},
+			"projectId", "tagName",
+		),
+		newTool(
+			"gitlab_delete_release",
+			"Delete a release. The tag itself is kept.",
+			map[string]any{
+				"projectId": projectID,
+				"tagName":   map[string]any{"type": "string", "description": "Tag name of the release"},
+			},
+			"projectId", "tagName",
+		),
+		newTool(
+			"gitlab_delete_package",
+			"Delete one package version from the package registry.",
+			map[string]any{
+				"projectId": projectID,
+				"packageId": map[string]any{"type": "integer", "description": "Package id"},
+			},
+			"projectId", "packageId",
 		),
 	}
 }
@@ -999,6 +1125,134 @@ func callTool(
 			return mcpErrorFrom(err)
 		}
 		return mcpJSON(report)
+
+	case "gitlab_list_tags":
+		page, err := client.Tags(ctx, argString(arguments, "projectId"), gitlab.TagOptions{
+			Search:  argString(arguments, "search"),
+			OrderBy: argString(arguments, "orderBy"),
+			Sort:    argString(arguments, "sort"),
+			Page:    argInt(arguments, "page", 1),
+			PerPage: argInt(arguments, "perPage", 20),
+		})
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(page)
+
+	case "gitlab_list_releases":
+		page, err := client.Releases(ctx, argString(arguments, "projectId"), gitlab.ReleaseOptions{
+			Search:  argString(arguments, "search"),
+			OrderBy: argString(arguments, "orderBy"),
+			Sort:    argString(arguments, "sort"),
+			Page:    argInt(arguments, "page", 1),
+			PerPage: argInt(arguments, "perPage", 20),
+		})
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(page)
+
+	case "gitlab_list_packages":
+		page, err := client.Packages(ctx, argString(arguments, "projectId"), gitlab.PackageOptions{
+			PackageType: argString(arguments, "packageType"),
+			PackageName: argString(arguments, "packageName"),
+			Search:      argString(arguments, "search"),
+			Page:        argInt(arguments, "page", 1),
+			PerPage:     argInt(arguments, "perPage", 20),
+		})
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(page)
+
+	case "gitlab_get_package_files":
+		items, err := client.PackageFiles(
+			ctx,
+			argString(arguments, "projectId"),
+			argInt(arguments, "packageId", 0),
+		)
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(map[string]any{"items": items})
+
+	case "gitlab_create_tag":
+		tag, err := client.CreateTag(ctx, argString(arguments, "projectId"), gitlab.CreateTagInput{
+			Name:    argString(arguments, "tagName"),
+			Ref:     argString(arguments, "ref"),
+			Message: argString(arguments, "message"),
+		})
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(tag)
+
+	case "gitlab_delete_tag":
+		if err := client.DeleteTag(
+			ctx,
+			argString(arguments, "projectId"),
+			argString(arguments, "tagName"),
+		); err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(map[string]any{"success": true})
+
+	case "gitlab_create_release":
+		release, err := client.CreateRelease(
+			ctx,
+			argString(arguments, "projectId"),
+			gitlab.CreateReleaseInput{
+				TagName:     argString(arguments, "tagName"),
+				Title:       argString(arguments, "title"),
+				Description: argString(arguments, "description"),
+			},
+		)
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(release)
+
+	case "gitlab_update_release":
+		input := gitlab.UpdateReleaseInput{}
+		if title := argString(arguments, "title"); title != "" {
+			input.Name = &title
+		}
+		if description, ok := arguments["description"].(string); ok {
+			input.Description = &description
+		}
+		if input.Name == nil && input.Description == nil {
+			return mcpError("nothing to update: provide title or description")
+		}
+		release, err := client.UpdateRelease(
+			ctx,
+			argString(arguments, "projectId"),
+			argString(arguments, "tagName"),
+			input,
+		)
+		if err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(release)
+
+	case "gitlab_delete_release":
+		if err := client.DeleteRelease(
+			ctx,
+			argString(arguments, "projectId"),
+			argString(arguments, "tagName"),
+		); err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(map[string]any{"success": true})
+
+	case "gitlab_delete_package":
+		if err := client.DeletePackage(
+			ctx,
+			argString(arguments, "projectId"),
+			argInt(arguments, "packageId", 0),
+		); err != nil {
+			return mcpErrorFrom(err)
+		}
+		return mcpJSON(map[string]any{"success": true})
 	}
 
 	return mcpError("unknown tool: " + tool)

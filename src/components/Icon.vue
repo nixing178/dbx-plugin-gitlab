@@ -30,6 +30,8 @@ const ICONS: Record<string, string[]> = {
     "M21 20v-2a3.5 3.5 0 0 0-3-3.4",
   ],
   tag: ["M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z", "M8 8h.01"],
+  release: ["M12 3l2.5 5.5 6 .8-4.4 4.2 1.1 6-5.2-2.9-5.2 2.9 1.1-6L3.5 9.3l6-.8z"],
+  package: ["M12 3l8 4.5v9L12 21l-8-4.5v-9z", "M4 7.5l8 4.5 8-4.5", "M12 12v9"],
   play: ["M8 5l11 7-11 7z"],
   list: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01"],
   code: ["M9 18l-6-6 6-6", "M15 6l6 6-6 6"],
@@ -46,6 +48,8 @@ const ICONS: Record<string, string[]> = {
   refresh: ["M20 12a8 8 0 1 1-2.5-5.8", "M20 4v5h-5"],
   more: ["M12 6h.01", "M12 12h.01", "M12 18h.01"],
   copy: ["M9 9h11v11H9z", "M5 15V5h10"],
+  download: ["M12 4v11", "M7 11l5 5 5-5", "M5 20h14"],
+  trash: ["M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6"],
 };
 
 const props = withDefaults(defineProps<{ name: string; size?: number }>(), { size: 16 });

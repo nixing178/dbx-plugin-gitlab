@@ -73,6 +73,17 @@ const PROJECT_ENTRY_META: Record<ProjectNav, Omit<ProjectEntry, "id">> = {
   },
   commits: { label: () => t("commits"), icon: "commit", open: () => openProjectView("commits") },
   branches: { label: () => t("branches"), icon: "branch", open: () => openProjectBranches() },
+  tags: { label: () => t("tags"), icon: "tag", open: () => openProjectTags() },
+  releases: {
+    label: () => t("releases"),
+    icon: "release",
+    open: () => openProjectReleases(),
+  },
+  packages: {
+    label: () => t("packages"),
+    icon: "package",
+    open: () => openProjectPackages(),
+  },
   issues: { label: () => t("issues"), icon: "issue", open: () => openProjectIssues() },
   mrs: { label: () => t("mergeRequests"), icon: "merge", open: () => openProjectMrs() },
   ci: { label: () => t("projectNavCi"), icon: "pipeline", open: () => openProjectCi() },
@@ -98,6 +109,24 @@ function openProjectBranches(): void {
   const path = project.value;
   if (!path) return;
   go({ name: "branches", project: path, scope: "overview", search: "" });
+}
+
+function openProjectTags(): void {
+  const path = project.value;
+  if (!path) return;
+  go({ name: "tags", project: path, search: "" });
+}
+
+function openProjectReleases(): void {
+  const path = project.value;
+  if (!path) return;
+  go({ name: "releases", project: path, search: "" });
+}
+
+function openProjectPackages(): void {
+  const path = project.value;
+  if (!path) return;
+  go({ name: "packages", project: path, search: "", packageType: "" });
 }
 
 function openProjectMrs(): void {

@@ -30,15 +30,22 @@ import type {
   MRPage,
   MRVersion,
   Note,
+  Package,
+  PackageFile,
+  PackagePage,
   PathCommit,
   Pipeline,
   PipelineDetail,
   PipelinePage,
   PipelineVariable,
   ProjectPage,
+  ReleasePage,
   RepoOverview,
   SearchPage,
   StarResult,
+  Tag,
+  TagPage,
+  TagRelease,
   TestReport,
   Todo,
   TodoPage,
@@ -163,6 +170,98 @@ export const gitlabApi = {
 
   branches(projectId: string, search = "", page = 1, perPage = 100): Promise<BranchPage> {
     return invoke<BranchPage>("gitlab/branches", { projectId, search, page, perPage });
+  },
+
+  tags(
+    projectId: string,
+    params: { search?: string; orderBy?: string; sort?: string; page?: number; perPage?: number } = {},
+  ): Promise<TagPage> {
+    return invoke<TagPage>("gitlab/tags", { projectId, ...params });
+  },
+
+  createTag(params: {
+    projectId: string;
+    tagName: string;
+    ref: string;
+    tagMessage?: string;
+  }): Promise<Tag> {
+    return invoke<Tag>("gitlab/createTag", { ...params }, 30_000);
+  },
+
+  deleteTag(projectId: string, tagName: string): Promise<{ success: boolean }> {
+    return invoke<{ success: boolean }>("gitlab/deleteTag", { projectId, tagName }, 30_000);
+  },
+
+  /** 标签源码包；超过 5 MiB 时只返回大小（too_large）。 */
+  tagArchive(projectId: string, tagName: string): Promise<ArtifactDownload> {
+    return invoke<ArtifactDownload>("gitlab/tagArchive", { projectId, tagName }, 120_000);
+  },
+
+  createRelease(params: {
+    projectId: string;
+    tagName: string;
+    title?: string;
+    description?: string;
+  }): Promise<TagRelease> {
+    return invoke<TagRelease>("gitlab/createRelease", { ...params }, 30_000);
+  },
+
+  releases(
+    projectId: string,
+    params: { search?: string; orderBy?: string; sort?: string; page?: number; perPage?: number } = {},
+  ): Promise<ReleasePage> {
+    return invoke<ReleasePage>("gitlab/releases", { projectId, ...params });
+  },
+
+  updateRelease(params: {
+    projectId: string;
+    tagName: string;
+    title?: string;
+    description?: string;
+  }): Promise<TagRelease> {
+    return invoke<TagRelease>("gitlab/updateRelease", { ...params }, 30_000);
+  },
+
+  deleteRelease(projectId: string, tagName: string): Promise<{ success: boolean }> {
+    return invoke<{ success: boolean }>("gitlab/deleteRelease", { projectId, tagName }, 30_000);
+  },
+
+  packages(
+    projectId: string,
+    params: {
+      packageType?: string;
+      packageName?: string;
+      search?: string;
+      page?: number;
+      perPage?: number;
+    } = {},
+  ): Promise<PackagePage> {
+    return invoke<PackagePage>("gitlab/packages", { projectId, ...params });
+  },
+
+  async packageFiles(projectId: string, packageId: number): Promise<PackageFile[]> {
+    const result = await invoke<{ items: PackageFile[] }>("gitlab/packageFiles", {
+      projectId,
+      packageId,
+    });
+    return result.items ?? [];
+  },
+
+  /** 包文件；超过 5 MiB 时只返回大小（too_large）。 */
+  packageFileDownload(
+    projectId: string,
+    packageId: number,
+    packageFileId: number,
+  ): Promise<ArtifactDownload> {
+    return invoke<ArtifactDownload>(
+      "gitlab/packageFileDownload",
+      { projectId, packageId, packageFileId },
+      120_000,
+    );
+  },
+
+  deletePackage(projectId: string, packageId: number): Promise<{ success: boolean }> {
+    return invoke<{ success: boolean }>("gitlab/deletePackage", { projectId, packageId }, 30_000);
   },
 
   createBranch(projectId: string, branch: string, ref: string): Promise<Branch> {
